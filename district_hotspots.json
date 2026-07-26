@@ -1,0 +1,10 @@
+[
+  {"name": "Bengaluru Urban", "crimes": 41, "trend": "up"},
+  {"name": "Mysuru", "crimes": 22, "trend": "up"},
+  {"name": "Dakshina Kannada", "crimes": 14, "trend": "flat"},
+  {"name": "Dharwad", "crimes": 11, "trend": "down"},
+  {"name": "Belagavi", "crimes": 9, "trend": "flat"},
+  {"name": "Ballari", "crimes": 7, "trend": "down"},
+  {"name": "Tumakuru", "crimes": 6, "trend": "flat"},
+  {"name": "Kalaburagi", "crimes": 13, "trend": "up"}
+]

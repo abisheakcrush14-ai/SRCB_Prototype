@@ -1,0 +1,16 @@
+[
+  {"id": "FIR-2026-1142", "station": "S1", "type": "Chain Snatching", "date": "2026-06-03", "accused": ["P1"], "mo": "Two-wheeler, victim walking alone near ATM", "status": "Under investigation"},
+  {"id": "FIR-2026-1187", "station": "S1", "type": "Chain Snatching", "date": "2026-06-19", "accused": ["P2"], "mo": "Two-wheeler, victim walking alone near ATM", "status": "Under investigation"},
+  {"id": "FIR-2026-1204", "station": "S2", "type": "Vehicle Theft", "date": "2026-06-27", "accused": ["P3"], "mo": "Two-wheeler stolen from unattended parking, hotwired", "status": "Charge-sheeted"},
+  {"id": "FIR-2026-0982", "station": "S3", "type": "Vehicle Theft", "date": "2026-05-14", "accused": ["P4"], "mo": "Two-wheeler stolen from unattended parking, hotwired", "status": "Under investigation"},
+  {"id": "FIR-2026-0765", "station": "S4", "type": "Burglary", "date": "2026-04-22", "accused": ["P5", "P6"], "mo": "Night entry, ground floor window forced", "status": "Under investigation"},
+  {"id": "FIR-2026-1301", "station": "S4", "type": "Burglary", "date": "2026-07-05", "accused": ["P6"], "mo": "Night entry, ground floor window forced", "status": "Under investigation"},
+  {"id": "FIR-2026-0654", "station": "S5", "type": "Cyber Fraud", "date": "2026-04-02", "accused": ["P7"], "mo": "OTP phishing via fake bank call", "status": "Under investigation"},
+  {"id": "FIR-2026-0891", "station": "S5", "type": "Cyber Fraud", "date": "2026-05-30", "accused": ["P8"], "mo": "OTP phishing via fake bank call", "status": "Charge-sheeted"},
+  {"id": "FIR-2026-1050", "station": "S6", "type": "Theft", "date": "2026-06-11", "accused": ["P9"], "mo": "Shop shutter lock broken, cash box taken", "status": "Under investigation"},
+  {"id": "FIR-2026-1266", "station": "S6", "type": "Theft", "date": "2026-07-02", "accused": ["P10"], "mo": "Shop shutter lock broken, cash box taken", "status": "Under investigation"},
+  {"id": "FIR-2026-0410", "station": "S7", "type": "Chain Snatching", "date": "2026-03-18", "accused": [], "mo": "Two-wheeler, victim walking alone near ATM", "status": "Under investigation"},
+  {"id": "FIR-2026-1330", "station": "S1", "type": "Vehicle Theft", "date": "2026-07-14", "accused": [], "mo": "Two-wheeler stolen from unattended parking, hotwired", "status": "Under investigation"},
+  {"id": "FIR-2026-1189", "station": "S2", "type": "Theft", "date": "2026-06-20", "accused": [], "mo": "Petty theft, bus stand", "status": "Under investigation"},
+  {"id": "FIR-2026-1017", "station": "S3", "type": "Chain Snatching", "date": "2026-06-08", "accused": [], "mo": "Two-wheeler, victim walking alone near ATM", "status": "Under investigation"}
+]

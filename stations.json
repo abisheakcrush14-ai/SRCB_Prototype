@@ -1,0 +1,9 @@
+[
+  {"id": "S1", "name": "Mysuru East PS", "district": "Mysuru", "lat": 12.30, "lng": 76.65},
+  {"id": "S2", "name": "Mysuru West PS", "district": "Mysuru", "lat": 12.31, "lng": 76.62},
+  {"id": "S3", "name": "Jayanagar PS", "district": "Bengaluru Urban", "lat": 12.93, "lng": 77.58},
+  {"id": "S4", "name": "Indiranagar PS", "district": "Bengaluru Urban", "lat": 12.97, "lng": 77.64},
+  {"id": "S5", "name": "Mangaluru North PS", "district": "Dakshina Kannada", "lat": 12.91, "lng": 74.85},
+  {"id": "S6", "name": "Hubballi Central PS", "district": "Dharwad", "lat": 15.36, "lng": 75.12},
+  {"id": "S7", "name": "Belagavi Camp PS", "district": "Belagavi", "lat": 15.85, "lng": 74.50}
+]

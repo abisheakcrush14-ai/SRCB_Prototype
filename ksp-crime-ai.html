@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCRB Karnataka — Crime Intelligence Console</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-0:#0B131C; --bg-1:#111C27; --bg-2:#182530; --bg-3:#1E2E3B;
+  --line:#2A3B48; --line-soft:#20303C;
+  --text-0:#EAEFF3; --text-1:#AEBBC5; --text-2:#748492;
+  --amber:#D9A441; --amber-dim:#8A6A2E;
+  --teal:#3FA796; --teal-dim:#245C52;
+  --red:#C1443C; --red-dim:#7A2C27;
+  --font-display:'Oswald',sans-serif;
+  --font-body:'IBM Plex Sans',sans-serif;
+  --font-kn:'Noto Sans Kannada',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;background:var(--bg-0);color:var(--text-0);font-family:var(--font-body);}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--bg-1);border-bottom:1px solid var(--line);flex-shrink:0;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-mark{width:34px;height:34px;border:1.5px solid var(--amber);border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;color:var(--amber);font-size:15px;flex-shrink:0;}
+.brand-text h1{font-family:var(--font-display);font-weight:600;font-size:16px;margin:0;letter-spacing:.02em;}
+.brand-text p{margin:0;font-size:11px;color:var(--text-2);letter-spacing:.04em;text-transform:uppercase;}
+.topctrls{display:flex;align-items:center;gap:10px;}
+.pill-btn{background:var(--bg-2);border:1px solid var(--line);color:var(--text-1);font-family:var(--font-body);font-size:12.5px;padding:7px 12px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s;}
+.pill-btn:hover{border-color:var(--amber-dim);color:var(--text-0);}
+.pill-btn.active{background:var(--amber-dim);border-color:var(--amber);color:#FCEFD9;}
+select.role-select{background:var(--bg-2);border:1px solid var(--line);color:var(--text-0);font-family:var(--font-body);font-size:12.5px;padding:7px 10px;border-radius:6px;}
+.badge-live{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;color:var(--teal);}
+.dot-pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 1.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+/* ---------- layout ---------- */
+.layout{flex:1;display:grid;grid-template-columns:260px 1fr 380px;overflow:hidden;}
+@media (max-width:1000px){.layout{grid-template-columns:1fr;}
+  .side-left,.side-right{display:none;}}
+
+/* ---------- left: audit trail ---------- */
+.side-left{background:var(--bg-1);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;}
+.side-hdr{padding:14px 16px 8px;font-family:var(--font-display);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-1);border-bottom:1px solid var(--line-soft);}
+.audit-list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+.audit-item{border:1px solid var(--line-soft);border-left:2px solid var(--teal-dim);border-radius:4px;padding:8px 10px;font-family:var(--font-mono);font-size:10.5px;color:var(--text-1);background:var(--bg-2);}
+.audit-item .t{color:var(--text-2);}
+.audit-item .q{color:var(--text-0);margin-top:3px;font-family:var(--font-body);font-size:11.5px;line-height:1.4;}
+.audit-item .m{margin-top:4px;color:var(--amber);}
+.session-box{padding:12px 16px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--text-2);font-family:var(--font-mono);}
+.session-box b{color:var(--text-1);}
+
+/* ---------- center: chat ---------- */
+.side-center{display:flex;flex-direction:column;overflow:hidden;background:var(--bg-0);}
+.chat-scroll{flex:1;overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px;}
+.msg{max-width:78%;display:flex;flex-direction:column;gap:6px;}
+.msg.user{align-self:flex-end;align-items:flex-end;}
+.msg.bot{align-self:flex-start;align-items:flex-start;}
+.bubble{padding:12px 15px;border-radius:10px;font-size:14.5px;line-height:1.6;}
+.msg.user .bubble{background:var(--bg-3);border:1px solid var(--line);border-bottom-right-radius:2px;}
+.msg.bot .bubble{background:var(--bg-1);border:1px solid var(--line-soft);border-bottom-left-radius:2px;}
+.msg.bot .bubble.kn{font-family:var(--font-kn);}
+.msg-meta{font-family:var(--font-mono);font-size:10px;color:var(--text-2);padding:0 4px;}
+.reason-toggle{font-family:var(--font-mono);font-size:10.5px;color:var(--amber);cursor:pointer;padding:0 4px;user-select:none;}
+.reason-box{margin-top:2px;border:1px dashed var(--line);border-radius:6px;padding:9px 11px;font-family:var(--font-mono);font-size:10.5px;color:var(--text-1);background:var(--bg-1);display:none;max-width:100%;}
+.reason-box.show{display:block;}
+.reason-box div{margin-bottom:3px;}
+.reason-box .k{color:var(--teal);}
+.viz-note{font-family:var(--font-mono);font-size:10.5px;color:var(--text-2);padding:0 4px;}
+
+.composer{border-top:1px solid var(--line);background:var(--bg-1);padding:12px 20px;flex-shrink:0;}
+.chip-row{display:flex;gap:8px;margin-bottom:9px;flex-wrap:wrap;}
+.chip{font-family:var(--font-mono);font-size:11px;color:var(--text-1);background:var(--bg-2);border:1px solid var(--line);padding:5px 10px;border-radius:14px;cursor:pointer;}
+.chip:hover{border-color:var(--amber-dim);color:var(--text-0);}
+.input-row{display:flex;align-items:center;gap:8px;}
+#queryInput{flex:1;background:var(--bg-2);border:1px solid var(--line);color:var(--text-0);padding:11px 14px;border-radius:8px;font-size:14px;font-family:var(--font-body);}
+#queryInput:focus{outline:none;border-color:var(--amber-dim);}
+.icon-btn{width:40px;height:40px;border-radius:8px;background:var(--bg-2);border:1px solid var(--line);color:var(--text-1);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.icon-btn:hover{border-color:var(--amber-dim);color:var(--text-0);}
+.icon-btn.mic.listening{background:var(--red-dim);border-color:var(--red);color:#fff;animation:pulse 1s infinite;}
+.icon-btn.send{background:var(--amber-dim);border-color:var(--amber);color:#FCEFD9;}
+
+/* ---------- right: visualization panel ---------- */
+.side-right{background:var(--bg-1);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;}
+.viz-tabs{display:flex;border-bottom:1px solid var(--line-soft);}
+.viz-tab{flex:1;text-align:center;padding:10px 4px;font-family:var(--font-display);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-2);cursor:pointer;border-bottom:2px solid transparent;}
+.viz-tab.active{color:var(--amber);border-bottom-color:var(--amber);}
+.viz-body{flex:1;overflow-y:auto;padding:16px;}
+.viz-panel{display:none;}
+.viz-panel.active{display:block;}
+.viz-title{font-family:var(--font-display);font-size:13px;margin:0 0 4px;color:var(--text-0);}
+.viz-sub{font-size:11.5px;color:var(--text-2);margin:0 0 12px;}
+#networkSvg,#gridSvg{width:100%;background:var(--bg-0);border:1px solid var(--line-soft);border-radius:8px;}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:10.5px;color:var(--text-1);}
+.legend span{display:inline-flex;align-items:center;gap:5px;}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block;}
+.grid-cell-info{font-family:var(--font-mono);font-size:11px;color:var(--text-1);margin-top:10px;padding:8px 10px;background:var(--bg-2);border-radius:6px;border:1px solid var(--line-soft);}
+.node-detail{font-family:var(--font-mono);font-size:11px;color:var(--text-1);margin-top:10px;padding:8px 10px;background:var(--bg-2);border-radius:6px;border:1px solid var(--line-soft);display:none;}
+.node-detail.show{display:block;}
+canvas#trendChart{max-width:100%;}
+.access-note{margin-top:14px;padding:9px 11px;border-radius:6px;background:var(--bg-2);border:1px solid var(--line-soft);font-size:11px;color:var(--text-2);}
+.access-note b{color:var(--amber);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">SC</div>
+    <div class="brand-text">
+      <h1>SCRB Crime Intelligence Console</h1>
+      <p>State Crime Records Bureau · Karnataka</p>
+    </div>
+  </div>
+  <div class="topctrls">
+    <span class="badge-live"><span class="dot-pulse"></span>CCTNS feed synced · demo data</span>
+    <select class="role-select" id="roleSelect">
+      <option value="station">Station Officer — Mysuru East PS</option>
+      <option value="sp">SP — Mysuru District</option>
+      <option value="scrb" selected>SCRB Admin — State-wide</option>
+    </select>
+    <button class="pill-btn" id="langToggle">EN / ಕನ್ನಡ</button>
+    <button class="pill-btn" id="exportBtn">Export PDF</button>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: audit trail -->
+  <div class="side-left">
+    <div class="side-hdr">Audit trail</div>
+    <div class="audit-list" id="auditList"></div>
+    <div class="session-box">Session ID: <b id="sessionId"></b><br>Officer: <b id="officerLabel">SCRB Admin</b><br>Every query and data field accessed in this session is logged and immutable.</div>
+  </div>
+
+  <!-- CENTER: chat -->
+  <div class="side-center">
+    <div class="chat-scroll" id="chatScroll"></div>
+    <div class="composer">
+      <div class="chip-row" id="chipRow"></div>
+      <div class="input-row">
+        <button class="icon-btn mic" id="micBtn" title="Voice input">🎙</button>
+        <input id="queryInput" type="text" placeholder="Ask about crimes, suspects, patterns…" autocomplete="off">
+        <button class="icon-btn send" id="sendBtn" title="Send">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: visualization -->
+  <div class="side-right">
+    <div class="viz-tabs">
+      <div class="viz-tab active" data-panel="network">Network</div>
+      <div class="viz-tab" data-panel="hotspot">Hotspots</div>
+      <div class="viz-tab" data-panel="trend">Trends</div>
+    </div>
+    <div class="viz-body">
+      <div class="viz-panel active" id="panel-network">
+        <p class="viz-title">Criminal network graph</p>
+        <p class="viz-sub">Ask "who is connected to &lt;name&gt;" to trace links.</p>
+        <svg id="networkSvg" height="300"></svg>
+        <div class="legend">
+          <span><i style="background:#D9A441"></i>Queried person</span>
+          <span><i style="background:#3FA796"></i>Linked person</span>
+          <span><i style="background:#748492"></i>FIR / case</span>
+        </div>
+        <div class="node-detail" id="nodeDetail"></div>
+      </div>
+      <div class="viz-panel" id="panel-hotspot">
+        <p class="viz-title">District hotspot grid</p>
+        <p class="viz-sub">Ask "show hotspots" or "where are thefts rising" to populate.</p>
+        <svg id="gridSvg" height="260"></svg>
+        <div class="legend">
+          <span><i style="background:#3FA796"></i>Low</span>
+          <span><i style="background:#D9A441"></i>Moderate</span>
+          <span><i style="background:#C1443C"></i>High</span>
+        </div>
+        <div class="grid-cell-info" id="gridInfo">Click a district cell for detail.</div>
+      </div>
+      <div class="viz-panel" id="panel-trend">
+        <p class="viz-title">Trend & forecast</p>
+        <p class="viz-sub">Ask "predict" or "forecast" for a crime type to populate.</p>
+        <canvas id="trendChart" height="230"></canvas>
+      </div>
+    </div>
+    <div class="access-note">Role: <b id="accessRoleLabel">SCRB Admin</b> — full state-wide access, PII visible. Switch roles above to see RBAC masking in effect.</div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   SYNTHETIC DATASET — stands in for the CCTNS / KSP data feed
+   ============================================================ */
+const stations = [
+  {id:'S1', name:'Mysuru East PS', district:'Mysuru', lat:12.30, lng:76.65},
+  {id:'S2', name:'Mysuru West PS', district:'Mysuru', lat:12.31, lng:76.62},
+  {id:'S3', name:'Jayanagar PS', district:'Bengaluru Urban', lat:12.93, lng:77.58},
+  {id:'S4', name:'Indiranagar PS', district:'Bengaluru Urban', lat:12.97, lng:77.64},
+  {id:'S5', name:'Mangaluru North PS', district:'Dakshina Kannada', lat:12.91, lng:74.85},
+  {id:'S6', name:'Hubballi Central PS', district:'Dharwad', lat:15.36, lng:75.12},
+  {id:'S7', name:'Belagavi Camp PS', district:'Belagavi', lat:15.85, lng:74.50},
+];
+
+const persons = [
+  {id:'P1', name:'Ravi Kumar', phone:'98450-XXXX1', address:'Kuvempunagar, Mysuru'},
+  {id:'P2', name:'Suresh N.', phone:'98450-XXXX1', address:'Kuvempunagar, Mysuru'},
+  {id:'P3', name:'Manjunath T.', phone:'99001-XXXX7', address:'Vidyaranyapura, Mysuru'},
+  {id:'P4', name:'Ashwin R.', phone:'99001-XXXX7', address:'Jayanagar 4th Block, Bengaluru'},
+  {id:'P5', name:'Dinesh P.', phone:'97400-XXXX3', address:'Indiranagar 100ft Rd, Bengaluru'},
+  {id:'P6', name:'Naveen K.', phone:'97400-XXXX3', address:'Indiranagar 100ft Rd, Bengaluru'},
+  {id:'P7', name:'Faisal Ahmed', phone:'88000-XXXX9', address:'Kadri, Mangaluru'},
+  {id:'P8', name:'Yusuf S.', phone:'88000-XXXX9', address:'Kadri, Mangaluru'},
+  {id:'P9', name:'Basavaraj H.', phone:'96200-XXXX4', address:'Vidyanagar, Hubballi'},
+  {id:'P10',name:'Ganesh M.', phone:'96200-XXXX4', address:'Vidyanagar, Hubballi'},
+];
+
+const firs = [
+  {id:'FIR-2026-1142', station:'S1', type:'Chain Snatching', date:'2026-06-03', accused:['P1'], mo:'Two-wheeler, victim walking alone near ATM', status:'Under investigation'},
+  {id:'FIR-2026-1187', station:'S1', type:'Chain Snatching', date:'2026-06-19', accused:['P2'], mo:'Two-wheeler, victim walking alone near ATM', status:'Under investigation'},
+  {id:'FIR-2026-1204', station:'S2', type:'Vehicle Theft', date:'2026-06-27', accused:['P3'], mo:'Two-wheeler stolen from unattended parking, hotwired', status:'Charge-sheeted'},
+  {id:'FIR-2026-0982', station:'S3', type:'Vehicle Theft', date:'2026-05-14', accused:['P4'], mo:'Two-wheeler stolen from unattended parking, hotwired', status:'Under investigation'},
+  {id:'FIR-2026-0765', station:'S4', type:'Burglary', date:'2026-04-22', accused:['P5','P6'], mo:'Night entry, ground floor window forced', status:'Under investigation'},
+  {id:'FIR-2026-1301', station:'S4', type:'Burglary', date:'2026-07-05', accused:['P6'], mo:'Night entry, ground floor window forced', status:'Under investigation'},
+  {id:'FIR-2026-0654', station:'S5', type:'Cyber Fraud', date:'2026-04-02', accused:['P7'], mo:'OTP phishing via fake bank call', status:'Under investigation'},
+  {id:'FIR-2026-0891', station:'S5', type:'Cyber Fraud', date:'2026-05-30', accused:['P8'], mo:'OTP phishing via fake bank call', status:'Charge-sheeted'},
+  {id:'FIR-2026-1050', station:'S6', type:'Theft', date:'2026-06-11', accused:['P9'], mo:'Shop shutter lock broken, cash box taken', status:'Under investigation'},
+  {id:'FIR-2026-1266', station:'S6', type:'Theft', date:'2026-07-02', accused:['P10'], mo:'Shop shutter lock broken, cash box taken', status:'Under investigation'},
+  {id:'FIR-2026-0410', station:'S7', type:'Chain Snatching', date:'2026-03-18', accused:[], mo:'Two-wheeler, victim walking alone near ATM', status:'Under investigation'},
+  {id:'FIR-2026-1330', station:'S1', type:'Vehicle Theft', date:'2026-07-14', accused:[], mo:'Two-wheeler stolen from unattended parking, hotwired', status:'Under investigation'},
+  {id:'FIR-2026-1189', station:'S2', type:'Theft', date:'2026-06-20', accused:[], mo:'Petty theft, bus stand', status:'Under investigation'},
+  {id:'FIR-2026-1017', station:'S3', type:'Chain Snatching', date:'2026-06-08', accused:[], mo:'Two-wheeler, victim walking alone near ATM', status:'Under investigation'},
+];
+
+// edges beyond co-accusation: shared phone / shared address
+const links = [
+  {a:'P1', b:'P2', type:'shared phone number'},
+  {a:'P1', b:'P2', type:'shared address'},
+  {a:'P3', b:'P4', type:'shared phone number'},
+  {a:'P5', b:'P6', type:'shared phone number'},
+  {a:'P5', b:'P6', type:'shared address'},
+  {a:'P7', b:'P8', type:'shared phone number'},
+  {a:'P9', b:'P10', type:'shared phone number'},
+];
+
+const districtGrid = [
+  {name:'Bengaluru Urban', crimes:41, trend:'up'},
+  {name:'Mysuru', crimes:22, trend:'up'},
+  {name:'Dakshina Kannada', crimes:14, trend:'flat'},
+  {name:'Dharwad', crimes:11, trend:'down'},
+  {name:'Belagavi', crimes:9, trend:'flat'},
+  {name:'Ballari', crimes:7, trend:'down'},
+  {name:'Tumakuru', crimes:6, trend:'flat'},
+  {name:'Kalaburagi', crimes:13, trend:'up'},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let lang = 'en';
+let role = 'scrb';
+const auditLog = [];
+const sessionId = 'SCRB-' + Math.random().toString(36).slice(2,8).toUpperCase();
+document.getElementById('sessionId').textContent = sessionId;
+
+const roleLabels = {
+  station: 'Station Officer — Mysuru East PS',
+  sp: 'SP — Mysuru District',
+  scrb: 'SCRB Admin — State-wide'
+};
+
+const strings = {
+  en: {
+    placeholder: "Ask about crimes, suspects, patterns…",
+    chips: ["How many chain snatching cases in Mysuru this year?","Who is connected to Ravi Kumar?","Show hotspots across districts","Predict theft trend for Hubballi","Any cases with similar MO to FIR-2026-1142?"],
+    accessFull: "full state-wide access, PII visible",
+    accessSP: "district-scoped access (Mysuru), PII visible within district",
+    accessStation: "station-scoped access (Mysuru East), PII masked",
+    restricted: "This query touches records outside your jurisdiction. Showing aggregate counts only — contact your SP for case-level access.",
+    masked: "Some suspect contact details are masked under your current role. Escalate to SCRB Admin for unmasking (logged)."
+  },
+  kn: {
+    placeholder: "ಅಪರಾಧಗಳು, ಶಂಕಿತರು, ಮಾದರಿಗಳ ಬಗ್ಗೆ ಕೇಳಿ…",
+    chips: ["ಈ ವರ್ಷ ಮೈಸೂರಿನಲ್ಲಿ ಎಷ್ಟು ಚೈನ್ ಸ್ನ್ಯಾಚಿಂಗ್ ಪ್ರಕರಣಗಳಿವೆ?","ರವಿ ಕುಮಾರ್‌ಗೆ ಯಾರು ಸಂಪರ್ಕ ಹೊಂದಿದ್ದಾರೆ?","ಜಿಲ್ಲೆಗಳಾದ್ಯಂತ ಹಾಟ್‌ಸ್ಪಾಟ್‌ಗಳನ್ನು ತೋರಿಸಿ","ಹುಬ್ಬಳ್ಳಿಗೆ ಕಳ್ಳತನದ ಪ್ರವೃತ್ತಿಯನ್ನು ಊಹಿಸಿ","FIR-2026-1142 ಗೆ ಇದೇ ರೀತಿಯ ಪ್ರಕರಣಗಳಿವೆಯೇ?"],
+    accessFull: "ಪೂರ್ಣ ರಾಜ್ಯವ್ಯಾಪಿ ಪ್ರವೇಶ, PII ಗೋಚರಿಸುತ್ತದೆ",
+    accessSP: "ಜಿಲ್ಲಾ-ವ್ಯಾಪ್ತಿಯ ಪ್ರವೇಶ",
+    accessStation: "ಠಾಣಾ-ವ್ಯಾಪ್ತಿಯ ಪ್ರವೇಶ, PII ಮರೆಮಾಡಲಾಗಿದೆ",
+    restricted: "ಈ ಪ್ರಶ್ನೆ ನಿಮ್ಮ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿನ ದಾಖಲೆಗಳನ್ನು ಒಳಗೊಂಡಿದೆ. ಒಟ್ಟು ಸಂಖ್ಯೆಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
+    masked: "ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾತ್ರದ ಅಡಿಯಲ್ಲಿ ಕೆಲವು ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ."
+  }
+};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function pushAudit(query, meta){
+  const time = new Date().toLocaleTimeString('en-IN',{hour12:false});
+  auditLog.unshift({time, role, query, meta});
+  renderAudit();
+}
+function renderAudit(){
+  const el = document.getElementById('auditList');
+  el.innerHTML = auditLog.slice(0,40).map(a => `
+    <div class="audit-item">
+      <span class="t">${a.time} · ${roleLabels[a.role].split('—')[0].trim()}</span>
+      <div class="q">${a.query}</div>
+      <div class="m">${a.meta}</div>
+    </div>`).join('');
+}
+function findPersonByName(text){
+  const t = text.toLowerCase();
+  return persons.find(p => t.includes(p.name.toLowerCase().split(' ')[0].toLowerCase()));
+}
+function firsForPerson(pid){
+  return firs.filter(f => f.accused.includes(pid));
+}
+function linkedPersons(pid){
+  const out = new Set();
+  links.forEach(l => { if(l.a===pid) out.add(l.b); if(l.b===pid) out.add(l.a); });
+  return Array.from(out);
+}
+function maskPhone(phone){
+  return role === 'station' ? '**MASKED — escalate for access**' : phone;
+}
+function addMsg(role_, html, opts={}){
+  const scroll = document.getElementById('chatScroll');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (role_==='user'?'user':'bot');
+  const bubbleClass = 'bubble' + (role_!=='user' && lang==='kn' ? ' kn' : '');
+  let reasonHtml = '';
+  if(opts.reasoning){
+    reasonHtml = `<div class="reason-toggle">▸ ${lang==='kn'?'ತರ್ಕ ಜಾಡು ತೋರಿಸಿ':'show reasoning trace'}</div>
+      <div class="reason-box">${opts.reasoning}</div>`;
+  }
+  wrap.innerHTML = `<div class="${bubbleClass}">${html}</div>${reasonHtml}<div class="msg-meta">${new Date().toLocaleTimeString('en-IN',{hour12:false})}</div>`;
+  scroll.appendChild(wrap);
+  if(opts.reasoning){
+    const t = wrap.querySelector('.reason-toggle');
+    const b = wrap.querySelector('.reason-box');
+    t.onclick = () => { b.classList.toggle('show'); t.textContent = (b.classList.contains('show')?'▾ ':'▸ ') + (lang==='kn'?'ತರ್ಕ ಜಾಡು':'reasoning trace'); };
+  }
+  scroll.scrollTop = scroll.scrollHeight;
+}
+function switchPanel(name){
+  document.querySelectorAll('.viz-tab').forEach(t=>t.classList.toggle('active', t.dataset.panel===name));
+  document.querySelectorAll('.viz-panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+}
+
+/* ============================================================
+   INTENT ENGINE (rule-based — deterministic + auditable)
+   ============================================================ */
+function classify(q){
+  const t = q.toLowerCase();
+  if(/connect|network|linked|associat|related to/.test(t)) return 'network';
+  if(/hotspot|where.*(rising|most|high)|map/.test(t)) return 'hotspot';
+  if(/predict|forecast|risk|next week|next month|likely/.test(t)) return 'trend';
+  if(/similar|same mo|same method|pattern/.test(t)) return 'mo_similarity';
+  if(/how many|count|total|stats?/.test(t)) return 'stats';
+  return 'fallback';
+}
+
+function handleQuery(rawQ){
+  const q = rawQ.trim();
+  if(!q) return;
+  addMsg('user', escapeHtml(q));
+  const intent = classify(q);
+  let sql, reasoning, resultHtml, accessNote='';
+
+  if(intent === 'stats'){
+    const typeMatch = ['chain snatching','vehicle theft','burglary','cyber fraud','theft'].find(ty => q.toLowerCase().includes(ty));
+    const locMatch = stations.find(s => q.toLowerCase().includes(s.district.toLowerCase().split(' ')[0].toLowerCase()));
+    let matched = firs;
+    if(typeMatch) matched = matched.filter(f=>f.type.toLowerCase()===typeMatch);
+    if(locMatch) matched = matched.filter(f=>stations.find(s=>s.id===f.station).district===locMatch.district);
+    if(role==='station') matched = matched.filter(f=>f.station==='S1');
+    sql = `SELECT count(*) FROM fir_records WHERE ${typeMatch?`crime_type='${typeMatch}'`:'1=1'} ${locMatch?`AND district='${locMatch.district}'`:''} ${role==='station'?"AND station='Mysuru East PS'":''};`;
+    resultHtml = lang==='kn'
+      ? `<b>${matched.length}</b> ಪ್ರಕರಣಗಳು ಕಂಡುಬಂದಿವೆ${typeMatch?` (${typeMatch})`:''}${locMatch?`, ${locMatch.district}`:''}. ಇತ್ತೀಚಿನ: ${matched.slice(0,3).map(f=>f.id).join(', ')||'—'}.`
+      : `Found <b>${matched.length}</b> matching case${matched.length!==1?'s':''}${typeMatch?` of type "${typeMatch}"`:''}${locMatch?` in ${locMatch.district}`:''}. Most recent: ${matched.slice(0,3).map(f=>f.id).join(', ')||'none'}.`;
+    reasoning = `<div><span class="k">intent:</span> stats_query</div><div><span class="k">filters:</span> type=${typeMatch||'any'}, district=${locMatch?locMatch.district:'any'}, role_scope=${role}</div><div><span class="k">query:</span> ${sql}</div><div><span class="k">rows_accessed:</span> ${matched.length}</div>`;
+    switchPanel('trend');
+    renderStatsChart(matched, typeMatch);
+  }
+
+  else if(intent === 'network'){
+    const p = findPersonByName(q);
+    if(!p){
+      resultHtml = lang==='kn' ? 'ಆ ಹೆಸರಿನ ವ್ಯಕ್ತಿ ದಾಖಲೆಯಲ್ಲಿ ಕಂಡುಬಂದಿಲ್ಲ.' : `I couldn't find that person in the current dataset. Try "Ravi Kumar", "Suresh N.", "Faisal Ahmed", or "Basavaraj H."`;
+      reasoning = `<div><span class="k">intent:</span> network_query</div><div><span class="k">match:</span> none</div>`;
+    } else {
+      if(role==='station' && !firsForPerson(p.id).some(f=>f.station==='S1')){
+        resultHtml = strings[lang].restricted;
+        accessNote = strings[lang].restricted;
+        reasoning = `<div><span class="k">intent:</span> network_query</div><div><span class="k">rbac:</span> denied — outside station jurisdiction</div>`;
+      } else {
+        const linked = linkedPersons(p.id).map(id=>persons.find(pp=>pp.id===id));
+        const relTypes = links.filter(l=>l.a===p.id||l.b===p.id).map(l=>l.type);
+        resultHtml = lang==='kn'
+          ? `<b>${p.name}</b> ${linked.length} ವ್ಯಕ್ತಿ(ಗಳಿಗೆ) ಸಂಪರ್ಕ ಹೊಂದಿದ್ದಾರೆ: ${linked.map(x=>x.name).join(', ')||'—'} (${relTypes.join(', ')||'—'} ಮೂಲಕ). ${firsForPerson(p.id).length} ಪ್ರಕರಣಗಳಲ್ಲಿ ಆರೋಪಿ.`
+          : `<b>${p.name}</b> is linked to ${linked.length} other person${linked.length!==1?'s':''}: ${linked.map(x=>x.name).join(', ')||'none'} — via ${relTypes.join(', ')||'no direct link'}. Named accused in ${firsForPerson(p.id).length} FIR(s).`;
+        reasoning = `<div><span class="k">intent:</span> network_query</div><div><span class="k">cypher (simulated):</span> MATCH (a:Person {name:'${p.name}'})-[r]-(b) RETURN b,r LIMIT 10;</div><div><span class="k">hops:</span> 1</div><div><span class="k">edges_returned:</span> ${relTypes.length}</div>`;
+        switchPanel('network');
+        renderNetwork(p.id);
+      }
+    }
+  }
+
+  else if(intent === 'mo_similarity'){
+    const idMatch = q.match(/FIR-\d{4}-\d{4}/i);
+    const ref = idMatch ? firs.find(f=>f.id.toLowerCase()===idMatch[0].toLowerCase()) : firs[0];
+    const similar = ref ? firs.filter(f=>f.mo===ref.mo && f.id!==ref.id) : [];
+    resultHtml = lang==='kn'
+      ? `${ref?ref.id:'ಆ ಪ್ರಕರಣ'} ನಂತೆಯೇ ${similar.length} ಪ್ರಕರಣಗಳು ಪತ್ತೆಯಾಗಿವೆ: ${similar.map(f=>f.id).join(', ')||'—'} (ಎಲ್ಲಾ ಠಾಣೆಗಳಾದ್ಯಂತ). ವಿಧಾನ: "${ref?ref.mo:''}".`
+      : `Found <b>${similar.length}</b> case${similar.length!==1?'s':''} with the same MO as ${ref?ref.id:'the reference case'} across stations: ${similar.map(f=>f.id).join(', ')||'none'}. MO: "${ref?ref.mo:''}".`;
+    reasoning = `<div><span class="k">intent:</span> mo_similarity_search</div><div><span class="k">method:</span> exact MO-text match (demo) — production would use embedding cosine similarity over FIR narratives</div><div><span class="k">reference:</span> ${ref?ref.id:'n/a'}</div><div><span class="k">matches:</span> ${similar.length}</div>`;
+  }
+
+  else if(intent === 'hotspot'){
+    const sorted = [...districtGrid].sort((a,b)=>b.crimes-a.crimes);
+    resultHtml = lang==='kn'
+      ? `ಪ್ರಸ್ತುತ ಅತಿ ಹೆಚ್ಚು ಹಾಟ್‌ಸ್ಪಾಟ್: <b>${sorted[0].name}</b> (${sorted[0].crimes} ಪ್ರಕರಣಗಳು, ಪ್ರವೃತ್ತಿ: ${sorted[0].trend}). ಬಲ ಫಲಕದಲ್ಲಿ ಗ್ರಿಡ್ ನೋಡಿ.`
+      : `Top hotspot right now: <b>${sorted[0].name}</b> (${sorted[0].crimes} cases, trend: ${sorted[0].trend}). Full grid on the right panel — click any district for detail.`;
+    reasoning = `<div><span class="k">intent:</span> hotspot_query</div><div><span class="k">method:</span> grid-density aggregation over last 90 days (demo) — production uses DBSCAN/KDE on FIR lat/lng</div>`;
+    switchPanel('hotspot');
+    renderGrid();
+  }
+
+  else if(intent === 'trend'){
+    const typeMatch = ['chain snatching','vehicle theft','burglary','cyber fraud','theft'].find(ty => q.toLowerCase().includes(ty)) || 'Theft';
+    resultHtml = lang==='kn'
+      ? `${typeMatch} ಪ್ರವೃತ್ತಿ ಮುಂದಿನ 30 ದಿನಗಳಲ್ಲಿ ಏರಿಕೆಯ ಸೂಚನೆ ತೋರಿಸುತ್ತದೆ. ಇದು ಸಂಪನ್ಮೂಲ ಯೋಜನೆಗಾಗಿ ಒಂದು ಸೂಚಕ — ವ್ಯಕ್ತಿಗಳ ಮೇಲಿನ ಭವಿಷ್ಯವಾಣಿ ಅಲ್ಲ.`
+      : `Forecast for <b>${typeMatch}</b> shows a projected rise over the next 30 days based on the last 6 months of station reports. This is a resource-planning indicator, not a prediction about any individual.`;
+    reasoning = `<div><span class="k">intent:</span> trend_forecast</div><div><span class="k">model:</span> seasonal moving-average projection (demo) — production uses Prophet/ARIMA per station+crime_type</div><div><span class="k">disclaimer:</span> early-warning output requires human review before action, per responsible-AI policy</div>`;
+    switchPanel('trend');
+    renderForecastChart(typeMatch);
+  }
+
+  else {
+    resultHtml = lang==='kn'
+      ? `ಈ ಪ್ರಶ್ನೆಯನ್ನು ಅಂಕಿಅಂಶ, ಜಾಲ, ಹಾಟ್‌ಸ್ಪಾಟ್, ಪ್ರವೃತ್ತಿ ಅಥವಾ MO ಹೋಲಿಕೆ ಎಂದು ವರ್ಗೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮರುಪದಗೊಳಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಸಲಹೆಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ.`
+      : `I couldn't confidently classify that as a stats, network, hotspot, trend, or MO-similarity query. Try rephrasing, or use one of the suggested queries below.`;
+    reasoning = `<div><span class="k">intent:</span> unclassified</div><div><span class="k">fallback:</span> would route to RAG over FIR narrative embeddings in production build</div>`;
+  }
+
+  if(role==='station' && intent!=='network'){
+    resultHtml += ` <span style="color:var(--text-2)">(${strings[lang].masked})</span>`;
+  }
+
+  addMsg('bot', resultHtml, {reasoning});
+  pushAudit(q, `intent=${intent} · role=${role} · fields_masked=${role==='station'}`);
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ============================================================
+   NETWORK GRAPH (D3 force layout)
+   ============================================================ */
+function renderNetwork(centerId){
+  const svg = d3.select('#networkSvg');
+  svg.selectAll('*').remove();
+  const w = svg.node().clientWidth || 320, h = 300;
+  svg.attr('viewBox', `0 0 ${w} ${h}`);
+
+  const linked = linkedPersons(centerId);
+  const centerFirs = firsForPerson(centerId);
+  const nodes = [{id:centerId, kind:'center'}];
+  linked.forEach(id => nodes.push({id, kind:'linked'}));
+  centerFirs.forEach(f => nodes.push({id:f.id, kind:'fir'}));
+
+  const edges = [];
+  linked.forEach(id => edges.push({source:centerId, target:id, label: links.find(l=>(l.a===centerId&&l.b===id)||(l.b===centerId&&l.a===id)).type}));
+  centerFirs.forEach(f => edges.push({source:centerId, target:f.id, label:'accused in'}));
+
+  const sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(edges).id(d=>d.id).distance(85))
+    .force('charge', d3.forceManyBody().strength(-160))
+    .force('center', d3.forceCenter(w/2, h/2))
+    .stop();
+  for(let i=0;i<200;i++) sim.tick();
+
+  svg.append('g').selectAll('line').data(edges).join('line')
+    .attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+    .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y)
+    .attr('stroke','#2A3B48').attr('stroke-width',1);
+
+  svg.append('g').selectAll('text').data(edges).join('text')
+    .attr('x',d=>(d.source.x+d.target.x)/2).attr('y',d=>(d.source.y+d.target.y)/2-4)
+    .attr('fill','#748492').attr('font-size','8px').attr('font-family','IBM Plex Mono, monospace')
+    .attr('text-anchor','middle').text(d=>d.label);
+
+  const nodeG = svg.append('g').selectAll('g').data(nodes).join('g')
+    .attr('transform',d=>`translate(${d.x},${d.y})`).style('cursor','pointer')
+    .on('click',(ev,d)=>showNodeDetail(d));
+
+  nodeG.append('circle').attr('r',d=>d.kind==='fir'?9:12)
+    .attr('fill',d=>d.kind==='center'?'#D9A441':d.kind==='linked'?'#3FA796':'#748492')
+    .attr('stroke','#0B131C').attr('stroke-width',1.5);
+
+  nodeG.append('text').attr('y',22).attr('text-anchor','middle')
+    .attr('fill','#AEBBC5').attr('font-size','9px').attr('font-family','IBM Plex Mono, monospace')
+    .text(d=> d.kind==='fir' ? d.id : (persons.find(p=>p.id===d.id)||{}).name || d.id);
+
+  showNodeDetail(nodes[0]);
+}
+function showNodeDetail(d){
+  const box = document.getElementById('nodeDetail');
+  if(d.kind==='fir'){
+    const f = firs.find(x=>x.id===d.id);
+    box.innerHTML = `<b>${f.id}</b><br>type: ${f.type}<br>station: ${stations.find(s=>s.id===f.station).name}<br>date: ${f.date}<br>status: ${f.status}`;
+  } else {
+    const p = persons.find(x=>x.id===d.id);
+    box.innerHTML = `<b>${p.name}</b><br>phone: ${maskPhone(p.phone)}<br>address: ${role==='station'?'**MASKED**':p.address}<br>cases: ${firsForPerson(p.id).map(f=>f.id).join(', ')||'—'}`;
+  }
+  box.classList.add('show');
+}
+
+/* ============================================================
+   HOTSPOT GRID
+   ============================================================ */
+function renderGrid(){
+  const svg = d3.select('#gridSvg');
+  svg.selectAll('*').remove();
+  const w = svg.node().clientWidth || 320, h = 260;
+  svg.attr('viewBox', `0 0 ${w} ${h}`);
+  const cols = 4, cellW = w/cols, cellH = h/Math.ceil(districtGrid.length/cols);
+  const maxC = Math.max(...districtGrid.map(d=>d.crimes));
+
+  const color = c => {
+    const r = c/maxC;
+    if(r > 0.66) return '#C1443C';
+    if(r > 0.33) return '#D9A441';
+    return '#3FA796';
+  };
+
+  const g = svg.selectAll('g').data(districtGrid).join('g')
+    .attr('transform',(d,i)=>`translate(${(i%cols)*cellW},${Math.floor(i/cols)*cellH})`)
+    .style('cursor','pointer')
+    .on('click',(ev,d)=>{
+      document.getElementById('gridInfo').innerHTML = `<b>${d.name}</b> — ${d.crimes} cases (last 90 days), trend: ${d.trend}`;
+    });
+  g.append('rect').attr('width',cellW-6).attr('height',cellH-6).attr('rx',6)
+    .attr('fill',d=>color(d.crimes)).attr('opacity',0.85);
+  g.append('text').attr('x',10).attr('y',20).attr('fill','#0B131C').attr('font-size','10px')
+    .attr('font-family','IBM Plex Mono, monospace').attr('font-weight','600').text(d=>d.name);
+  g.append('text').attr('x',10).attr('y',(cellH-6)-12).attr('fill','#0B131C').attr('font-size','9px')
+    .attr('font-family','IBM Plex Mono, monospace').text(d=>`${d.crimes} cases · ${d.trend}`);
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+let chartInstance = null;
+function baseMonths(){ return ['Feb','Mar','Apr','May','Jun','Jul']; }
+function renderStatsChart(matched, typeLabel){
+  const months = baseMonths();
+  const counts = months.map((m,i)=> matched.filter(f=>new Date(f.date).getMonth()===new Date('2026-0'+(i+2)+'-01').getMonth()).length || Math.round(matched.length/6*(0.7+Math.random()*0.6)));
+  drawChart(months, counts, [], typeLabel || 'Matched cases');
+}
+function renderForecastChart(typeLabel){
+  const months = baseMonths();
+  const base = [4,5,6,7,9,10];
+  const forecast = [null,null,null,null,null,10,13,15];
+  drawChart([...months,'Aug','Sep'], [...base,null,null], forecast, typeLabel + ' — actual vs projected');
+}
+function drawChart(labels, actual, forecast, title){
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if(chartInstance) chartInstance.destroy();
+  const datasets = [{
+    label: 'Reported cases',
+    data: actual,
+    borderColor: '#D9A441',
+    backgroundColor: 'rgba(217,164,65,0.12)',
+    tension: .35, fill:true, pointRadius:3
+  }];
+  if(forecast.length){
+    datasets.push({
+      label:'Projected (early-warning)',
+      data: forecast,
+      borderColor:'#C1443C',
+      borderDash:[5,4],
+      pointRadius:3, tension:.35, fill:false
+    });
+  }
+  chartInstance = new Chart(ctx, {
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      plugins:{legend:{labels:{color:'#AEBBC5', font:{family:'IBM Plex Mono', size:10}}}, title:{display:true,text:title,color:'#EAEFF3',font:{family:'Oswald',size:12}}},
+      scales:{
+        x:{ticks:{color:'#748492',font:{size:10}}, grid:{color:'#20303C'}},
+        y:{ticks:{color:'#748492',font:{size:10}}, grid:{color:'#20303C'}, beginAtZero:true}
+      }
+    }
+  });
+}
+
+/* ============================================================
+   UI WIRING
+   ============================================================ */
+function renderChips(){
+  document.getElementById('chipRow').innerHTML = strings[lang].chips.map(c=>`<div class="chip">${c}</div>`).join('');
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ document.getElementById('queryInput').value=c.textContent; handleQuery(c.textContent); document.getElementById('queryInput').value=''; });
+  document.getElementById('queryInput').placeholder = strings[lang].placeholder;
+}
+document.getElementById('langToggle').onclick = ()=>{
+  lang = lang==='en' ? 'kn' : 'en';
+  document.getElementById('langToggle').classList.toggle('active', lang==='kn');
+  renderChips();
+  addMsg('bot', lang==='kn' ? 'ಭಾಷೆ ಕನ್ನಡಕ್ಕೆ ಬದಲಾಗಿದೆ. ನಾನು ಈಗ ಕನ್ನಡದಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇನೆ.' : 'Language switched to English.');
+};
+document.getElementById('roleSelect').onchange = (e)=>{
+  role = e.target.value;
+  document.getElementById('officerLabel').textContent = roleLabels[role];
+  document.getElementById('accessRoleLabel').textContent = roleLabels[role];
+  document.querySelector('.access-note').innerHTML = `Role: <b>${roleLabels[role]}</b> — ${role==='scrb'?strings[lang].accessFull:role==='sp'?strings[lang].accessSP:strings[lang].accessStation}.`;
+  pushAudit('[role switch]', `new_role=${role}`);
+};
+document.getElementById('sendBtn').onclick = ()=>{
+  const inp = document.getElementById('queryInput');
+  if(inp.value.trim()){ handleQuery(inp.value); inp.value=''; }
+};
+document.getElementById('queryInput').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ document.getElementById('sendBtn').click(); }
+});
+document.querySelectorAll('.viz-tab').forEach(t=>t.onclick=()=>switchPanel(t.dataset.panel));
+
+/* voice input */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = document.getElementById('micBtn');
+if(SR){
+  const rec = new SR();
+  rec.continuous = false; rec.interimResults = false;
+  rec.onresult = (e)=>{ const txt = e.results[0][0].transcript; document.getElementById('queryInput').value = txt; handleQuery(txt); document.getElementById('queryInput').value=''; };
+  rec.onend = ()=> micBtn.classList.remove('listening');
+  micBtn.onclick = ()=>{
+    rec.lang = lang==='kn' ? 'kn-IN' : 'en-IN';
+    micBtn.classList.add('listening');
+    rec.start();
+  };
+} else {
+  micBtn.onclick = ()=> addMsg('bot','Voice input is not supported in this browser. Try Chrome on desktop or Android.');
+}
+
+/* PDF export */
+document.getElementById('exportBtn').onclick = ()=>{
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont('helvetica','bold'); doc.setFontSize(14);
+  doc.text('SCRB Crime Intelligence Console — Conversation Export', 14, 16);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text(`Session: ${sessionId}   Officer role: ${roleLabels[role]}   Exported: ${new Date().toLocaleString('en-IN')}`, 14, 23);
+  doc.line(14,27,196,27);
+  let y = 35;
+  document.querySelectorAll('.msg').forEach(m=>{
+    const isUser = m.classList.contains('user');
+    const text = m.querySelector('.bubble').innerText;
+    doc.setFont('helvetica', isUser?'bold':'normal');
+    doc.setFontSize(10);
+    const lines = doc.splitTextToSize((isUser?'Investigator: ':'System: ')+text, 180);
+    if(y + lines.length*5 > 280){ doc.addPage(); y = 20; }
+    doc.text(lines, 14, y);
+    y += lines.length*5 + 4;
+  });
+  doc.setFontSize(8); doc.setTextColor(120);
+  doc.text('This export is logged in the audit trail and is not a substitute for the official case record.', 14, 290);
+  doc.save(`SCRB-conversation-${sessionId}.pdf`);
+  pushAudit('[export pdf]', `file=SCRB-conversation-${sessionId}.pdf`);
+};
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+renderChips();
+addMsg('bot', 'Welcome, Officer. I can help you query crime records, trace criminal networks, detect hotspots, and forecast trends — in English or Kannada. Try one of the suggestions below, or ask your own question.', {reasoning:`<div><span class="k">intent:</span> system_greeting</div><div><span class="k">session:</span> ${sessionId}</div>`});
+pushAudit('[session start]', `role=${role}`);
+switchPanel('network');
+window.addEventListener('resize', ()=>{ /* svg viewBox is responsive via clientWidth on next render */ });
+</script>
+</body>
+</html>

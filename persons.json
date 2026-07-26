@@ -1,0 +1,12 @@
+[
+  {"id": "P1", "name": "Ravi Kumar", "phone": "98450-XXXX1", "address": "Kuvempunagar, Mysuru"},
+  {"id": "P2", "name": "Suresh N.", "phone": "98450-XXXX1", "address": "Kuvempunagar, Mysuru"},
+  {"id": "P3", "name": "Manjunath T.", "phone": "99001-XXXX7", "address": "Vidyaranyapura, Mysuru"},
+  {"id": "P4", "name": "Ashwin R.", "phone": "99001-XXXX7", "address": "Jayanagar 4th Block, Bengaluru"},
+  {"id": "P5", "name": "Dinesh P.", "phone": "97400-XXXX3", "address": "Indiranagar 100ft Rd, Bengaluru"},
+  {"id": "P6", "name": "Naveen K.", "phone": "97400-XXXX3", "address": "Indiranagar 100ft Rd, Bengaluru"},
+  {"id": "P7", "name": "Faisal Ahmed", "phone": "88000-XXXX9", "address": "Kadri, Mangaluru"},
+  {"id": "P8", "name": "Yusuf S.", "phone": "88000-XXXX9", "address": "Kadri, Mangaluru"},
+  {"id": "P9", "name": "Basavaraj H.", "phone": "96200-XXXX4", "address": "Vidyanagar, Hubballi"},
+  {"id": "P10", "name": "Ganesh M.", "phone": "96200-XXXX4", "address": "Vidyanagar, Hubballi"}
+]

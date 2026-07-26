@@ -1,0 +1,9 @@
+[
+  {"a": "P1", "b": "P2", "type": "shared phone number"},
+  {"a": "P1", "b": "P2", "type": "shared address"},
+  {"a": "P3", "b": "P4", "type": "shared phone number"},
+  {"a": "P5", "b": "P6", "type": "shared phone number"},
+  {"a": "P5", "b": "P6", "type": "shared address"},
+  {"a": "P7", "b": "P8", "type": "shared phone number"},
+  {"a": "P9", "b": "P10", "type": "shared phone number"}
+]
